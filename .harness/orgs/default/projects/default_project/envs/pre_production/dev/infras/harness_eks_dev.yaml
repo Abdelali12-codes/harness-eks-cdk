@@ -1,0 +1,12 @@
+infrastructureDefinition:
+  name: harness-eks-dev
+  identifier: harness_eks_dev
+  tags: {}
+  type: KubernetesDirect
+  deploymentType: Kubernetes
+  spec:
+    connectorRef: account.kubernetes_connector
+    namespace: dev
+    releaseName: demo-app-dev
+  allowSimultaneousDeployments: false
+  environmentRef: dev
