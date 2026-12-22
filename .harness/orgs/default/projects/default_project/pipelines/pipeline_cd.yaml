@@ -1,0 +1,23 @@
+pipeline:
+  name: demo-app-cd
+  id: demo_app_cd
+  stages:
+    - name: Deploy Dev
+      id: deploy_dev
+      steps:
+        - name: Rolling Deploy
+          id: Rolling_Deploy
+          deploy:
+            uses: k8sRollingDeployStep
+      service:
+        type: kubernetes
+        items:
+          - id: harness_service
+            ref: harness_service
+      environment:
+        items:
+          - id: dev
+            all-infra: false
+            deploy-to:
+              - harness_eks_dev
+      runtime: delegate
