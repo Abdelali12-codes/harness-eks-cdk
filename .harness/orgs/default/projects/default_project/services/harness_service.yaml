@@ -16,24 +16,26 @@ service:
                 tag: latest
           primaryArtifactRef: <+input>
       manifests:
-          - manifest:
-              identifier: k8s_manifests
-              type: K8sManifest
-              spec:
-                store:
-                  type: Github
-                  spec:
-                    connectorRef: connector_github
-                    gitFetchType: Branch
-                    branch: master
-                    paths:
-                      - harness/app-demo
-                valuesPaths:
-                  - harness/app-demo/values.yaml
-  variables:
-    - name: APP_PORT
-      type: String
-      value: "8080"
-    - name: REPLICA_COUNT
-      type: String
-      value: "2"
+        - manifest:
+            identifier: k8s_manifests
+            type: K8sManifest
+            spec:
+              store:
+                type: Github
+                spec:
+                  connectorRef: connector_github
+                  gitFetchType: Branch
+                  branch: master
+                  paths:
+                    - harness/app-demo
+              valuesPaths:
+                - harness/app-demo/values.yaml
+      variables:
+        - required: false
+          value: "8080"
+          name: APP_PORT
+          type: String
+        - required: false
+          value: "2"
+          name: REPLICA_COUNT
+          type: String
