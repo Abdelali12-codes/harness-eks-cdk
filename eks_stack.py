@@ -149,7 +149,7 @@ class EksStack(cdk.Stack):
                 github_oidc_provider.open_id_connect_provider_arn,
                 conditions={
                     "StringLike": {
-                        "token.actions.githubusercontent.com:sub": "repo:Abdelali12-codes/harness-eks-cdk:*"
+                        "token.actions.githubusercontent.com:sub": "repo:Abdelali12-codes/harness-eks-cdk:ref:refs/heads/master"
                     }
                 },
                 assume_role_action="sts:AssumeRoleWithWebIdentity"
