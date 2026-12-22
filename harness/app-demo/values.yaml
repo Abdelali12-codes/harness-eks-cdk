@@ -1,0 +1,5 @@
+replicaCount: 2
+image:
+  repository: <+artifact.image>
+  tag: <+artifact.tag>
+appPort: 8080

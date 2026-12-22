@@ -1,0 +1,12 @@
+infrastructureDefinition:
+  name: harness-eks-dev
+  identifier: harness_eks_dev
+  orgIdentifier: default
+  projectIdentifier: infinity
+  environmentRef: dev
+  deploymentType: Kubernetes
+  type: KubernetesDirect
+  spec:
+    connectorRef: aws_connector
+    namespace: dev
+    releaseName: demo-app-dev

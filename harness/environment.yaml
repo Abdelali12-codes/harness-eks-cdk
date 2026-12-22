@@ -1,0 +1,13 @@
+environment:
+  name: dev
+  identifier: dev
+  orgIdentifier: default
+  projectIdentifier: infinity
+  type: PreProduction
+  variables:
+    - name: REPLICA_COUNT
+      type: String
+      value: "1"
+    - name: APP_PORT
+      type: String
+      value: "8080"

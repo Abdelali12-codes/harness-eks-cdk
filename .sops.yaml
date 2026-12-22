@@ -1,0 +1,4 @@
+# .sops.yaml  (project root)
+creation_rules:
+  - path_regex: .*harness.secrets.*\.(yaml|txt|env)$
+    kms: arn:aws:kms:us-east-2:080266302756:key/46086744-a74b-4dcd-bce2-6a0ed57822e7

@@ -1,0 +1,278 @@
+# Rendered by deploy_delegate.py — do not edit harness-delegate.yaml directly
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: harness-serviceaccount
+  namespace: harness
+  annotations:
+    eks.amazonaws.com/role-arn: {{ delegate_role_arn }}
+
+---
+
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: harness-cluster-admin
+subjects:
+  - kind: ServiceAccount
+    name: harness-serviceaccount
+    namespace: harness
+roleRef:
+  kind: ClusterRole
+  name: cluster-admin
+  apiGroup: rbac.authorization.k8s.io
+
+---
+
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: harness-ssm-store
+  namespace: harness
+spec:
+  provider:
+    aws:
+      service: ParameterStore
+      region: us-east-2
+      auth:
+        jwt:
+          serviceAccountRef:
+            name: harness-serviceaccount
+
+---
+
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: harness-delegate-account-token
+  namespace: harness
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: harness-ssm-store
+    kind: SecretStore
+  target:
+    name: harness-delegate-account-token
+  data:
+    - secretKey: HARNESS_DELEGATE_TOKEN
+      remoteRef:
+        key: /harness/delegate/token
+
+---
+
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: harness-delegate-upgrader-token
+  namespace: harness
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: harness-ssm-store
+    kind: SecretStore
+  target:
+    name: harness-delegate-upgrader-token
+  data:
+    - secretKey: UPGRADER_TOKEN
+      remoteRef:
+        key: /harness/delegate/upgrader-token
+
+---
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    harness.io/name: harness-delegate
+  name: harness-delegate
+  namespace: harness
+spec:
+  replicas: 1
+  minReadySeconds: 120
+  selector:
+    matchLabels:
+      harness.io/name: harness-delegate
+  template:
+    metadata:
+      labels:
+        harness.io/name: harness-delegate
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "3000"
+        prometheus.io/path: "/metrics"
+    spec:
+      terminationGracePeriodSeconds: 600
+      restartPolicy: Always
+      serviceAccountName: harness-serviceaccount
+      containers:
+      - image: us-docker.pkg.dev/gar-prod-setup/harness-public/harness/delegate:3.9.0
+        imagePullPolicy: Always
+        name: delegate
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsUser: 0
+        resources:
+          limits:
+            memory: "1024Mi"
+          requests:
+            cpu: "0.5"
+            memory: "1024Mi"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3000
+            scheme: HTTP
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          failureThreshold: 5
+          timeoutSeconds: 5
+        startupProbe:
+          httpGet:
+            path: /health
+            port: 3000
+            scheme: HTTP
+          initialDelaySeconds: 5
+          periodSeconds: 10
+          failureThreshold: 5
+          timeoutSeconds: 5
+        envFrom:
+        - secretRef:
+            name: harness-delegate-account-token
+        env:
+        - name: HARNESS_ACCOUNT_ID
+          value: {{ account_id }}
+        - name: HARNESS_MANAGER_HOST_AND_PORT
+          value: https://app.harness.io
+        - name: HARNESS_DELEGATE_NAME
+          value: harness-delegate
+        - name: HARNESS_DELEGATE_TAGS
+          value: ""
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: POD_SERVICE_ACCOUNT_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.serviceAccountName
+        - name: HARNESS_INIT_SCRIPT
+          value: ""
+
+---
+
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+   name: harness-delegate-hpa
+   namespace: harness
+   labels:
+       harness.io/name: harness-delegate
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: harness-delegate
+  minReplicas: 1
+  maxReplicas: 1
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
+  - type: Resource
+    resource:
+      name: memory
+      target:
+        type: Utilization
+        averageUtilization: 70
+
+---
+
+kind: Role
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: upgrader-cronjob
+  namespace: harness
+rules:
+  - apiGroups: ["batch", "apps", "extensions"]
+    resources: ["cronjobs"]
+    verbs: ["get", "list", "watch", "update", "patch"]
+  - apiGroups: ["extensions", "apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+
+---
+
+kind: RoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: harness-delegate-upgrader-cronjob
+  namespace: harness
+subjects:
+  - kind: ServiceAccount
+    name: upgrader-cronjob-sa
+    namespace: harness
+roleRef:
+  kind: Role
+  name: upgrader-cronjob
+  apiGroup: ""
+
+---
+
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: upgrader-cronjob-sa
+  namespace: harness
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: harness-delegate-upgrader-config
+  namespace: harness
+data:
+  config.yaml: |
+    mode: Delegate
+    dryRun: false
+    workloadName: harness-delegate
+    namespace: harness
+    containerName: delegate
+    delegateConfig:
+      accountId: {{ account_id }}
+      managerHost: https://app.harness.io
+
+---
+
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  labels:
+    harness.io/name: harness-delegate-upgrader-job
+  name: harness-delegate-upgrader-job
+  namespace: harness
+spec:
+  schedule: "0 */1 * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 20
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          serviceAccountName: upgrader-cronjob-sa
+          restartPolicy: Never
+          containers:
+          - image: harness/upgrader:latest
+            name: upgrader
+            imagePullPolicy: Always
+            envFrom:
+            - secretRef:
+                name: harness-delegate-upgrader-token
+            volumeMounts:
+              - name: config-volume
+                mountPath: /etc/config
+          volumes:
+            - name: config-volume
+              configMap:
+                name: harness-delegate-upgrader-config

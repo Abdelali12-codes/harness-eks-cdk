@@ -1,0 +1,41 @@
+service:
+  name: demo-app
+  identifier: demo_app
+  orgIdentifier: default
+  projectIdentifier: infinity
+  serviceDefinition:
+    type: Kubernetes
+    spec:
+      artifacts:
+        primary:
+          primaryArtifactRef: ecr_image
+          sources:
+            - identifier: ecr_image
+              spec:
+                connectorRef: aws_connector
+                imagePath: demo-app
+                tag: <+trigger.artifact.build>
+                region: us-east-2
+              type: Ecr
+      manifests:
+        - manifest:
+            identifier: k8s_manifests
+            type: K8sManifest
+            spec:
+              store:
+                type: Github
+                spec:
+                  connectorRef: github_connector
+                  gitFetchType: Branch
+                  branch: main
+                  paths:
+                    - harness/app-demo
+              valuesPaths:
+                - harness/app-demo/values.yaml
+  variables:
+    - name: APP_PORT
+      type: String
+      value: "8080"
+    - name: REPLICA_COUNT
+      type: String
+      value: "2"

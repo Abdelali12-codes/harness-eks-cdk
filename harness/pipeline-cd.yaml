@@ -1,0 +1,52 @@
+pipeline:
+  name: demo-app-cd
+  identifier: demo_app_cd
+  orgIdentifier: default
+  projectIdentifier: infinity
+  stages:
+    - stage:
+        name: Deploy Dev
+        identifier: deploy_dev
+        type: Deployment
+        spec:
+          deploymentType: Kubernetes
+          service:
+            serviceRef: demo_app
+            serviceInputs:
+              serviceDefinition:
+                type: Kubernetes
+                spec:
+                  artifacts:
+                    primary:
+                      primaryArtifactRef: ecr_image
+                      sources:
+                        - identifier: ecr_image
+                          spec:
+                            tag: <+trigger.artifact.build>
+          environment:
+            environmentRef: dev
+            deployToAll: false
+            infrastructureDefinitions:
+              - identifier: harness_eks_dev
+          execution:
+            steps:
+              - step:
+                  name: Rolling Deploy
+                  identifier: rolling_deploy
+                  type: K8sRollingDeploy
+                  spec:
+                    skipDryRun: false
+            rollbackSteps:
+              - step:
+                  name: Rolling Rollback
+                  identifier: rolling_rollback
+                  type: K8sRollingRollback
+                  spec: {}
+  triggers:
+    - trigger:
+        name: ECR New Artifact
+        identifier: ecr_new_artifact
+        type: Artifact
+        spec:
+          stageIdentifier: deploy_dev
+          artifactRef: ecr_image

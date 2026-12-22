@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-app
+  namespace: <+infra.namespace>
+spec:
+  replicas: <+serviceVariables.REPLICA_COUNT>
+  selector:
+    matchLabels:
+      app: demo-app
+  template:
+    metadata:
+      labels:
+        app: demo-app
+    spec:
+      containers:
+        - name: demo-app
+          image: <+artifact.image>
+          ports:
+            - containerPort: <+serviceVariables.APP_PORT>
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: <+serviceVariables.APP_PORT>
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
