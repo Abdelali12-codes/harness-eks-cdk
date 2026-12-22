@@ -23,7 +23,7 @@ service:
                 store:
                   type: Github
                   spec:
-                    connectorRef: github_connector
+                    connectorRef: connector_github
                     gitFetchType: Branch
                     branch: master
                     paths:
