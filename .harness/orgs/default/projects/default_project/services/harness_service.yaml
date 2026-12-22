@@ -30,3 +30,10 @@ service:
                       - harness/app-demo
                 valuesPaths:
                   - harness/app-demo/values.yaml
+  variables:
+    - name: APP_PORT
+      type: String
+      value: "8080"
+    - name: REPLICA_COUNT
+      type: String
+      value: "2"
