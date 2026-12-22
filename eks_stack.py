@@ -138,6 +138,29 @@ class EksStack(cdk.Stack):
                 m = cluster.add_manifest(f"HarnessDelegateManifest{i}", doc)
                 m.node.add_dependency(ns)
 
+        # IAM role for GitHub Actions OIDC (ECR push)
+        github_oidc_provider = iam.OpenIdConnectProvider(self, "GitHubOidc",
+            url="https://token.actions.githubusercontent.com",
+            client_ids=["sts.amazonaws.com"],
+        )
+
+        github_actions_role = iam.Role(self, "GitHubActionsRole",
+            assumed_by=iam.FederatedPrincipal(
+                github_oidc_provider.open_id_connect_provider_arn,
+                conditions={
+                    "StringLike": {
+                        "token.actions.githubusercontent.com:sub": "repo:Abdelali12-codes/harness-eks-cdk:*"
+                    }
+                },
+                assume_role_action="sts:AssumeRoleWithWebIdentity"
+            ),
+            managed_policies=[
+                iam.ManagedPolicy.from_aws_managed_policy_name("AmazonEC2ContainerRegistryPowerUser")
+            ]
+        )
+
+        cdk.CfnOutput(self, "GitHubActionsRoleArn", value=github_actions_role.role_arn)
+
         # Outputs
         cdk.CfnOutput(self, "ClusterName", value=cluster.cluster_name)
         cdk.CfnOutput(self, "ClusterEndpoint", value=cluster.cluster_endpoint)

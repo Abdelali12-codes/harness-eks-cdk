@@ -7,6 +7,6 @@ infrastructureDefinition:
   deploymentType: Kubernetes
   type: KubernetesDirect
   spec:
-    connectorRef: aws_connector
+    connectorRef: kubernetes_connector
     namespace: dev
     releaseName: demo-app-dev
