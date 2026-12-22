@@ -6,3 +6,10 @@ environment:
   type: PreProduction
   orgIdentifier: default
   projectIdentifier: default_project
+  variables:
+    - name: REPLICA_COUNT
+      type: String
+      value: "1"
+    - name: APP_PORT
+      type: String
+      value: "8080"
