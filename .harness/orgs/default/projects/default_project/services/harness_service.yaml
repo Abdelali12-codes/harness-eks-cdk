@@ -15,3 +15,18 @@ service:
                 imagePath: demo-app
                 tag: latest
           primaryArtifactRef: <+input>
+      manifests:
+          - manifest:
+              identifier: k8s_manifests
+              type: K8sManifest
+              spec:
+                store:
+                  type: Github
+                  spec:
+                    connectorRef: github_connector
+                    gitFetchType: Branch
+                    branch: master
+                    paths:
+                      - harness/app-demo
+                valuesPaths:
+                  - harness/app-demo/values.yaml
